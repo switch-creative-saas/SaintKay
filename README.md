@@ -24,3 +24,4 @@ This portal uses one shared password. It does not yet provide per-user accounts,
 
 Roster data still uses this browser's localStorage rather than a shared server database. Login protects the admin pages, but it does not make localStorage a secure or centrally published data store. Moving to Supabase should include authenticated database writes and shared roster storage.
 # SaintKay
+# SaintKay
