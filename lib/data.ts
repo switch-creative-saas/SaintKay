@@ -1,4 +1,5 @@
 export type Sport = { id: string; name: string; slug: string; hasClub: boolean; positionLabel: string };
+export type Founder = { name: string; title: string; photoUrl: string; bio: string; credentials: string[] };
 export type Nationality = { id: string; name: string; flagImageUrl?: string };
 export type League = { id: string; name: string; logoImageUrl?: string };
 export type Club = { id: string; name: string; logoImageUrl?: string; country: string; leagueId?: string };
@@ -6,7 +7,15 @@ export type Person = { id: string; role: "player" | "coach"; sportId: string; fu
 export type Application = { id: string; fullName: string; email: string; phone: string; dateOfBirth: string; gender: "male" | "female"; position: string; nationality: string; currentClub?: string; highlightVideoUrl?: string; message?: string; status: "new" | "reviewed" | "shortlisted" | "rejected"; submittedAt: string };
 
 const storageKey = "saint-kay-agency-data";
-const schemaVersion = 5;
+const schemaVersion = 6;
+const seedFounder: Founder = {
+  name: "Adeyemi Kayode",
+  title: "Founder & Chief Executive Officer",
+  photoUrl: "/images/founder.jpg",
+  bio: "Adeyemi Kayode founded Saint Kay to bring professional standards to athlete representation — not just in football, but across every sport the agency now serves. His credentials aren't decorative: they're the infrastructure behind every contract, every move, and every career decision Saint Kay is involved in.\n\nHe is a certified member of the Professional Football Scouts Association and of Sports Management Worldwide, and holds FIFA Football Agent registration (FIFA ID: 14EI5RE) — the license that puts contract negotiation and player representation on a verified, regulated footing rather than an informal handshake.\n\nUnder his direction, Saint Kay develops, manages, and showcases footballers, basketballers, boxers, and coaches, with one standard applied across all of them: genuine preparation, not hype, and a long-term view of what a career actually needs.",
+  credentials: ["Certified Member, Professional Football Scouts Association", "Certified Member, Sports Management Worldwide", "FIFA Football Agent — License ID 14EI5RE"],
+};
+let founder: Founder = { ...seedFounder, credentials: [...seedFounder.credentials] };
 export const dataChangeEvent = "saint-kay-data";
 const photos = ["/images/player-1.jpg", "/images/player-2.jpg", "/images/player-3.jpg", "/images/hero-players.png"];
 
@@ -33,7 +42,7 @@ export type WriteResult<T> = { ok: true; value: T } | { ok: false; error: string
 function persist(): WriteResult<true> {
   if (typeof window === "undefined") return { ok: true, value: true };
   try {
-    const value = JSON.stringify({ schemaVersion, sports, nationalities, leagues, people, clubs, applications });
+    const value = JSON.stringify({ schemaVersion, sports, nationalities, leagues, people, clubs, applications, founder });
     window.localStorage.setItem(storageKey, value);
     window.dispatchEvent(new CustomEvent(dataChangeEvent));
     window.dispatchEvent(new StorageEvent("storage", { key: storageKey, newValue: value, storageArea: window.localStorage }));
@@ -48,7 +57,8 @@ function hydrate() {
   const raw = window.localStorage.getItem(storageKey);
   if (!raw) return;
   try {
-    const saved = JSON.parse(raw) as Record<string, unknown> & { schemaVersion?: number; people?: unknown[]; clubs?: unknown[]; nationalities?: Nationality[]; leagues?: League[]; sports?: Sport[]; applications?: Application[] };
+    const saved = JSON.parse(raw) as Record<string, unknown> & { schemaVersion?: number; people?: unknown[]; clubs?: unknown[]; nationalities?: Nationality[]; leagues?: League[]; sports?: Sport[]; applications?: Application[]; founder?: Partial<Founder> };
+    founder = { ...seedFounder, ...saved.founder, credentials: [...(saved.founder?.credentials || seedFounder.credentials)] };
     const mergeById = <T extends { id: string }>(seed: T[], savedItems?: T[]) => [...(savedItems || []), ...seed.filter((item) => !(savedItems || []).some((savedItem) => savedItem.id === item.id))];
     sports = mergeById(seedSports, saved.sports);
     nationalities = mergeById(seedNationalities, saved.nationalities);
@@ -80,13 +90,21 @@ function hydrate() {
 }
 
 function commit<T>(change: () => T): WriteResult<T> {
-  const before = { sports, nationalities, leagues, people, clubs, applications };
+  const before = { sports, nationalities, leagues, people, clubs, applications, founder };
   const value = change(); const saved = persist();
-  if (!saved.ok) { ({ sports, nationalities, leagues, people, clubs, applications } = before); return saved; }
+  if (!saved.ok) { ({ sports, nationalities, leagues, people, clubs, applications, founder } = before); return saved; }
   return { ok: true, value };
 }
 
 const uid = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+export function getFounder(): Founder { hydrate(); return { ...founder, credentials: [...founder.credentials] }; }
+export function updateFounder(data: Partial<Founder>): WriteResult<Founder> {
+  hydrate();
+  return commit(() => {
+    founder = { ...founder, ...data, credentials: [...(data.credentials ?? founder.credentials)] };
+    return { ...founder, credentials: [...founder.credentials] };
+  });
+}
 export function getSports() { hydrate(); return [...sports]; }
 export function getNationalities() { hydrate(); return [...nationalities]; }
 export function getLeagues() { hydrate(); return [...leagues]; }
