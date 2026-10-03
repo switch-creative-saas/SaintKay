@@ -1,0 +1,34 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: #fff; }
+button, input, select, textarea { font: inherit; }
+input, select, textarea { min-width: 0; }
+input[type="file"] { max-width: 100%; }
+button, a { touch-action: manipulation; }
+button:disabled { opacity: 0.65; cursor: wait; }
+@media (max-width: 639px) {
+  input, select, textarea { font-size: 16px !important; }
+  form .grid.grid-cols-\[1fr_1fr_auto\],
+  form .grid.grid-cols-\[1\.2fr_1fr_1fr_auto\],
+  form .grid.grid-cols-\[1fr_1fr_90px_auto\] { grid-template-columns: minmax(0, 1fr); }
+  form { min-width: 0; }
+  form input[type="file"] { width: 100%; }
+}
+::selection { background: #1E295E; color: #fff; }
+
+@layer components {
+  .shell { @apply mx-auto w-full max-w-7xl px-5 sm:px-8; }
+  .eyebrow { @apply text-xs font-bold uppercase tracking-[0.16em] text-agency; }
+  .section-title { @apply font-display text-4xl font-semibold uppercase leading-none text-ink sm:text-5xl; }
+  .nav-link { @apply text-sm font-bold uppercase tracking-[0.08em] text-ink transition hover:text-agency; }
+  .header-nav { @apply relative inline-flex h-full items-center font-display text-xl font-semibold uppercase text-ink transition hover:text-agency; }
+  .header-nav::after { content: ""; @apply absolute -bottom-1 left-0 h-[2px] w-full origin-left scale-x-0 bg-[#ef321e] transition-transform duration-200; }
+  .header-nav:hover::after { @apply scale-x-100; }
+  .button-primary { @apply inline-flex items-center justify-center bg-agency px-6 py-3 text-sm font-bold uppercase tracking-[0.08em] text-white transition hover:bg-ink; }
+  .button-secondary { @apply inline-flex items-center justify-center border border-agency px-6 py-3 text-sm font-bold uppercase tracking-[0.08em] text-agency transition hover:bg-agency hover:text-white; }
+  .field { @apply w-full border border-line bg-white px-4 py-3 text-sm outline-none transition focus:border-agency focus:ring-1 focus:ring-agency; }
+}
