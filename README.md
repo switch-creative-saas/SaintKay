@@ -97,3 +97,7 @@ Cancelled uploads may leave unused objects; automatic orphan cleanup is not impl
 The installed Next.js 14.2.35 and existing build dependencies have npm audit
 advisories, including critical Next.js findings. Upgrade and retest before deploying
 to production. This integration does not claim to resolve those unrelated advisories.
+
+## Keeping the free Supabase project awake
+
+Free Supabase projects pause after 7 days with no activity. `.github/workflows/supabase-keep-alive.yml` reads one row from the database every Monday and Thursday so that never happens. It only runs once it is on the `main` branch, and you can also run it by hand from the repository's **Actions** tab ("Keep Supabase awake" → **Run workflow**). GitHub turns scheduled workflows off in repositories with no commits for 60 days and emails you first; re-enable it from the same tab if that happens.
