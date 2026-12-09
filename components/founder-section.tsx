@@ -1,26 +1,16 @@
 "use client";
 
-import Image from "next/image";
-import { useEffect, useState } from "react";
-import { dataChangeEvent, Founder, getFounder } from "@/lib/data";
+import { SiteImage } from "@/components/site-image";
+import { useLiveData } from "@/lib/use-live-data";
+import { Founder, getFounder } from "@/lib/data";
 
 export function FounderSection({ initialFounder }: { initialFounder: Founder }) {
-  const [founder, setFounder] = useState(initialFounder);
-  useEffect(() => {
-    const refresh = () => setFounder(getFounder());
-    refresh();
-    window.addEventListener(dataChangeEvent, refresh);
-    window.addEventListener("storage", refresh);
-    return () => {
-      window.removeEventListener(dataChangeEvent, refresh);
-      window.removeEventListener("storage", refresh);
-    };
-  }, []);
+  const { value: founder, error } = useLiveData(getFounder, initialFounder, ["founder"]);
 
   return <section className="shell grid items-start gap-10 py-12 md:grid-cols-[0.85fr_1.15fr] lg:gap-16 lg:py-20" aria-labelledby="founder-heading">
-    <figure className="min-w-0">
+    {error && <p role="alert" className="text-red-700">{error}</p>}<figure className="min-w-0">
       <div className="relative aspect-[4/5] overflow-hidden bg-mist">
-        {founder.photoUrl ? <Image src={founder.photoUrl} alt={founder.name} fill priority sizes="(max-width: 767px) 100vw, (max-width: 1280px) 42vw, 520px" className="object-contain" /> : <div className="grid h-full place-items-center text-5xl font-bold text-agency" aria-label={founder.name}>{founder.name.charAt(0)}</div>}
+        {founder.photoUrl ? <SiteImage src={founder.photoUrl} alt={founder.name} fill priority sizes="(max-width: 767px) 100vw, (max-width: 1280px) 42vw, 520px" className="object-contain" /> : <div className="grid h-full place-items-center text-5xl font-bold text-agency" aria-label={founder.name}>{founder.name.charAt(0)}</div>}
       </div>
       <figcaption className="border-b border-line py-5"><p className="text-xl font-bold text-agency">{founder.name}</p><p className="mt-1 text-sm text-muted">{founder.title}</p></figcaption>
     </figure>

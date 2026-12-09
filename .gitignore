@@ -9,3 +9,7 @@ out/
 hero-preview.jpg
 hts-cache/
 *.log
+.env.local
+
+# Local editor/assistant tooling
+.claude/
