@@ -1,60 +1,46 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const vm = require('node:vm');
 const ts = require('typescript');
-
-function dataStore(initial) {
-  let stored = initial;
-  let fail = false;
-  const events = [];
-  const window = {
-    localStorage: {
-      getItem: () => stored || null,
-      setItem: (_, value) => { if (fail) throw new Error('Quota exceeded'); stored = value; },
-      removeItem: () => { stored = undefined; },
-    },
-    dispatchEvent: (event) => { events.push(event.type); },
-  };
+function load(file, mocks = {}, extra = {}) {
+  const source = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const module = { exports: {} };
-  const source = ts.transpileModule(fs.readFileSync(require.resolve('../lib/data.ts'), 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
-  class MockEvent { constructor(type) { this.type = type; } }
-  vm.runInNewContext(source, { module, exports: module.exports, window, CustomEvent: MockEvent, StorageEvent: MockEvent });
-  return { data: module.exports, events, saved: () => JSON.parse(stored), full: () => { fail = true; } };
+  new Function('require', 'module', 'exports', ...Object.keys(extra), source)(
+    name => { if (name in mocks) return mocks[name]; throw new Error('Unexpected import: ' + name); },
+    module, module.exports, ...Object.values(extra));
+  return module.exports;
 }
-
-test('founder migration preserves existing records and saves edits with sync events', () => {
-  const store = dataStore(JSON.stringify({ schemaVersion: 5, people: [{ id: 'p1', fullName: 'Existing edited athlete' }], applications: [{ id: 'a1', submittedAt: '2026-10-03' }] }));
-  const seeded = store.data.getFounder();
-  assert.equal(seeded.name, 'Adeyemi Kayode');
-  assert.equal(seeded.credentials.length, 3);
-  assert.match(seeded.bio, /14EI5RE/);
-  assert.equal(store.saved().people.find(p => p.id === 'p1').fullName, 'Existing edited athlete');
-  assert.equal(store.saved().applications[0].id, 'a1');
-  store.events.length = 0;
-  const result = store.data.updateFounder({ name: 'Updated founder', photoUrl: 'data:image/jpeg;base64,test', credentials: ['Edited credential', 'Added credential'], bio: 'Updated biography' });
-  assert.equal(result.ok, true);
-  assert.equal(store.saved().founder.bio, 'Updated biography');
-  assert.deepEqual(store.events, ['saint-kay-data', 'storage']);
-  const secondTab = dataStore(JSON.stringify(store.saved()));
-  assert.equal(secondTab.data.getFounder().name, 'Updated founder');
-  const copy = store.data.getFounder();
-  copy.credentials.push('Do not mutate storage');
-  assert.equal(store.data.getFounder().credentials.length, 2);
-  store.data.updateFounder({ credentials: [] });
-  assert.equal(store.data.getFounder().credentials.length, 0);
+const mapping = load('lib/data-mapping.ts');
+test('database mapping preserves fields, array order and nullable dates', () => {
+  const person = mapping.fromDatabase('people', { full_name: 'Test', sport_id: 'sport', gallery_photos: ['https://example.com/photo.jpg'], contract_option: 'One year',
+    club_history: [{ club_id: 'b', start_date: null, sort_order: 2 }, { club_id: 'a', start_date: '2020-01-01', sort_order: 1 }],
+    accomplishments: [{ title: 'Award', year: 2026 }] });
+  assert.equal(person.fullName, 'Test');
+  assert.equal(person.clubHistory[0].clubId, 'a');
+  assert.equal(person.clubHistory[1].startDate, '');
+  assert.equal(person.contractOption, 'One year');
+  assert.deepEqual(person.galleryPhotos, ['https://example.com/photo.jpg']);
+  assert.equal(mapping.toDatabase('people', { currentClubId: '', marketValue: undefined }).current_club_id, null);
 });
-
-test('failed founder save reports an error and keeps previous saved data', () => {
-  const store = dataStore();
-  store.data.updateFounder({ name: 'Saved founder' });
-  store.full();
-  store.events.length = 0;
-  const result = store.data.updateFounder({ name: 'Unsaved founder' });
-  assert.equal(result.ok, false);
-  assert.match(result.error, /storage full/);
-  assert.equal(store.data.getFounder().name, 'Saved founder');
-  assert.equal(store.events.length, 0);
+test('image data URLs are rejected, while public Storage URLs are allowed', () => {
+  assert.throws(() => mapping.toDatabase('founder', { photoUrl: 'data:image/png;base64,test' }), /Upload/);
+  assert.throws(() => mapping.toDatabase('people', { galleryPhotos: ['data:image/png;base64,test'] }), /Upload/);
+  assert.deepEqual(mapping.toDatabase('founder', { photoUrl: 'https://example.com/image.png', bio: 'Biography' }), { photo_url: 'https://example.com/image.png', bio: 'Biography' });
+});
+test('founder reads are async and map the real database response', async () => {
+  const db = { from: table => { assert.equal(table, 'founder'); return { select: () => ({ limit: () => ({ maybeSingle: async () => ({ data: { name: 'Founder', photo_url: 'https://example.com/image.png', bio: 'Bio', credentials: ['First', 'Second'] }, error: null }) }) }) }; } };
+  const data = load('lib/data.ts', { './supabase/client': { getSupabase: () => db }, './data-mapping': mapping });
+  const founder = await data.getFounder();
+  assert.equal(founder.photoUrl, 'https://example.com/image.png');
+  assert.deepEqual(founder.credentials, ['First','Second']);
+});
+test('writes await API errors, preserve cleared values, and never report false success', async () => {
+  const data = load('lib/data.ts', { './supabase/client': {}, './data-mapping': mapping }, {
+    fetch: async (url, init) => {
+      assert.equal(url, '/api/admin/data');
+      assert.equal(JSON.parse(init.body).data.marketValue, null);
+      return { headers: new Headers({ 'content-type': 'application/json' }), json: async () => ({ ok: false, error: 'Permission denied' }) };
+    },
+  });
+  assert.deepEqual(await data.updatePerson('person-id', { marketValue: undefined }), { ok: false, error: 'Permission denied' });
 });

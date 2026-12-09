@@ -10,14 +10,14 @@ export function AdvancedSearch({ people, sports, clubs, nationalities, initial, 
   const [filters, setFilters] = useState(initial); const [typedName, setTypedName] = useState(initial.name);
   useEffect(() => { setFilters(initial); setTypedName(initial.name); }, [initial.name, initial.sport, initial.nationality, initial.club, initial.country, initial.minAge, initial.maxAge]);
   useEffect(() => { const timer = window.setTimeout(() => { if (typedName !== filters.name) update("name", typedName); }, 220); return () => window.clearTimeout(timer); }, [typedName]);
-  const update = (key: keyof Filters, value: string) => { const next = { ...filters, [key]: value }; if (key === "sport") { const sport = sports.find((item) => item.id === value); if (sport && !sport.hasClub) next.club = ""; } setFilters(next); onChange(next); };
-  const selectedSport = sports.find((sport) => sport.id === filters.sport);
+  const update = (key: keyof Filters, value: string) => { const next = { ...filters, [key]: value }; if (key === "sport") { const sport = sports.find((item) => (item.id === value || item.slug === value)); if (sport && !sport.hasClub) { next.club = ""; next.country = ""; } } setFilters(next); onChange(next); };
+  const selectedSport = sports.find((sport) => (sport.id === filters.sport || sport.slug === filters.sport));
   const availableNationalities = nationalities.filter((nationality) => people.some((person) => person.nationalityId === nationality.id));
   const countries = Array.from(new Set(clubs.map((club) => club.country))).sort();
   const clear = () => { const blank = { name: "", sport: "", nationality: "", club: "", country: "", minAge: "", maxAge: "" }; setTypedName(""); setFilters(blank); onChange(blank); };
   return <div className="grid gap-3 border border-line bg-mist p-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
     <input className="field" placeholder="Search name" value={typedName} onChange={(event) => setTypedName(event.target.value)} />
-    <select className="field" value={filters.sport} onChange={(event) => update("sport", event.target.value)}><option value="">All sports</option>{sports.map((sport) => <option value={sport.id} key={sport.id}>{sport.name}</option>)}</select>
+    <select className="field" value={selectedSport?.slug || filters.sport} onChange={(event) => update("sport", event.target.value)}><option value="">All sports</option>{sports.map((sport) => <option value={sport.slug} key={sport.id}>{sport.name}</option>)}</select>
     <select className="field" value={filters.nationality} onChange={(event) => update("nationality", event.target.value)}><option value="">All nationalities</option>{availableNationalities.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
     {selectedSport?.hasClub !== false && <select className="field" value={filters.club} onChange={(event) => update("club", event.target.value)}><option value="">All clubs</option>{clubs.map((club) => <option key={club.id} value={club.id}>{club.name}</option>)}</select>}
     <select className="field" value={filters.country} onChange={(event) => update("country", event.target.value)}><option value="">All countries</option>{countries.map((item) => <option key={item}>{item}</option>)}</select>

@@ -20,6 +20,61 @@ button:disabled { opacity: 0.65; cursor: wait; }
 }
 ::selection { background: #1E295E; color: #fff; }
 
+/* Follow text: 3D letters that turn toward the cursor (components/follow-text.tsx). */
+.follow-text { perspective: 900px; }
+.follow-letter {
+  --sx: 0; --sy: 0;
+  display: inline-block;
+  transform-style: preserve-3d;
+  will-change: transform;
+  text-shadow:
+    calc(var(--sx) * 1px) calc(var(--sy) * 1px + 1px) 0 #19224f,
+    calc(var(--sx) * 2px) calc(var(--sy) * 2px + 2px) 0 #161e48,
+    calc(var(--sx) * 3px) calc(var(--sy) * 3px + 3px) 0 #131a41,
+    calc(var(--sx) * 4px) calc(var(--sy) * 4px + 4px) 0 #10163a,
+    calc(var(--sx) * 5px) calc(var(--sy) * 5px + 5px) 0 #0d1233,
+    calc(var(--sx) * 8px) calc(var(--sy) * 8px + 10px) 14px rgba(18, 22, 45, 0.22);
+}
+
+/* Photo trail items (components/photo-trail.tsx). */
+.photo-trail-item {
+  position: absolute;
+  aspect-ratio: 3 / 4;
+  border: 4px solid #fff;
+  background: #12162d;
+  box-shadow: 0 18px 40px -12px rgba(18, 22, 45, 0.45);
+  transform: rotate(var(--tilt));
+}
+.photo-trail-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Liquid glass header (components/agency.tsx). Chromium also bends the content
+   behind it through an SVG displacement filter (.liquid-refract). */
+.liquid-glass {
+  background: rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow:
+    0 14px 34px -14px rgba(18, 22, 45, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(30, 41, 94, 0.1),
+    inset 0 0 18px rgba(255, 255, 255, 0.35);
+}
+.liquid-glass.liquid-refract { backdrop-filter: url(#liquid-glass-filter) blur(5px) saturate(185%) brightness(1.04); }
+.liquid-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, 0) 70%, rgba(255, 255, 255, 0.3) 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .follow-letter { will-change: auto; }
+  .header-glass-slot * { transition: none !important; }
+}
+
 @layer components {
   .shell { @apply mx-auto w-full max-w-7xl px-5 sm:px-8; }
   .eyebrow { @apply text-xs font-bold uppercase tracking-[0.16em] text-agency; }

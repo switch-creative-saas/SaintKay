@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { SiteImage } from "@/components/site-image";
+import { useLiveData } from "@/lib/use-live-data";
 import { PageFrame } from "@/components/agency";
-import { Club, Nationality, Person, Sport, dataChangeEvent, getClubs, getNationalities, getPersonById, getSports } from "@/lib/data";
+import { Club, Nationality, Person, Sport, publicTables, getClubs, getNationalities, getPersonById, getSports } from "@/lib/data";
 
 type ProfileProps = {
   id: string;
@@ -23,24 +24,10 @@ function getAge(dateOfBirth: string) {
 }
 
 export function EditorialProfile({ id, role }: ProfileProps) {
-  const [person, setPerson] = useState<Person | undefined>(() => getPersonById(id));
-  const [clubs, setClubs] = useState<Club[]>(() => getClubs());
-  const [sports, setSports] = useState<Sport[]>(() => getSports());
-  const [nationalities, setNationalities] = useState<Nationality[]>(() => getNationalities());
-
-  useEffect(() => {
-    setPerson(getPersonById(id));
-    setClubs(getClubs());
-    setSports(getSports());
-    setNationalities(getNationalities());
-  }, [id]);
-
-  useEffect(() => {
-    const reload = () => { setPerson(getPersonById(id)); setClubs(getClubs()); setSports(getSports()); setNationalities(getNationalities()); };
-    window.addEventListener(dataChangeEvent, reload);
-    window.addEventListener("storage", reload);
-    return () => { window.removeEventListener(dataChangeEvent, reload); window.removeEventListener("storage", reload); };
-  }, [id]);
+  const { value: [person, clubs, sports, nationalities], error, loading } = useLiveData(
+    () => Promise.all([getPersonById(id), getClubs(), getSports(), getNationalities()]),
+    [undefined, [], [], []] as [Person | undefined, Club[], Sport[], Nationality[]], publicTables, id);
+  if (loading || error) return <PageFrame><main className="shell py-24"><p role={error ? "alert" : "status"}>{error || "Loading profile..."}</p></main></PageFrame>;
 
   if (!person || person.role !== role) {
     return (
@@ -71,9 +58,13 @@ export function EditorialProfile({ id, role }: ProfileProps) {
     <PageFrame>
       <main className="bg-[#090b10] text-white">
         <section className="relative isolate min-h-[590px] overflow-hidden border-b border-white/15 md:min-h-[650px]">
-          <div
-            className="absolute inset-0 bg-cover bg-center opacity-70"
-            style={{ backgroundImage: `url(${person.photoUrl || "/images/hero-players.png"})` }}
+          <SiteImage
+            src={person.bannerUrl || person.photoUrl || "/images/hero-players.png"}
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover object-center opacity-70"
           />
           <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(9,11,16,0.92)_0%,rgba(9,11,16,0.66)_44%,rgba(9,11,16,0.12)_100%)]" />
           <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-[#090b10] via-[#090b10]/65 to-transparent" />
@@ -94,8 +85,10 @@ export function EditorialProfile({ id, role }: ProfileProps) {
         </section>
 
         <section className="shell grid gap-8 py-14 md:grid-cols-[minmax(240px,0.72fr)_minmax(0,1.28fr)] md:py-20">
-          <div className="aspect-[4/5] max-w-md overflow-hidden bg-white/10">
-            <img
+          <div className="relative aspect-[4/5] max-w-md overflow-hidden bg-white/10">
+            <SiteImage
+              fill
+              sizes="(max-width: 767px) 100vw, 448px"
               className="h-full w-full object-cover object-top"
               src={person.photoUrl || "/images/hero-players.png"}
               alt={person.fullName}
@@ -130,8 +123,10 @@ export function EditorialProfile({ id, role }: ProfileProps) {
               Saint Kay supports {person.fullName} with informed planning, trusted relationships and the detail required for every important career decision.
             </p>
           </div>
-          <div className="min-h-[380px] overflow-hidden bg-white/5 lg:min-h-full">
-            <img
+          <div className="relative min-h-[380px] overflow-hidden bg-white/5 lg:min-h-full">
+            <SiteImage
+              fill
+              sizes="(max-width: 1023px) 100vw, 50vw"
               className="h-full w-full object-cover"
               src={person.photoUrl || "/images/hero-players.png"}
               alt=""

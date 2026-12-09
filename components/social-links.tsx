@@ -8,5 +8,5 @@ const socials = [
 ];
 
 export function SocialLinks() {
-  return <nav aria-label="Social media" className="mt-5 flex flex-wrap gap-2">{socials.map((social) => <a key={social.icon} href={social.href} target="_blank" rel="noopener noreferrer" aria-label={`${social.name} (opens in a new tab)`} title={social.name} className="grid h-11 w-11 place-items-center rounded-full border border-white/25 transition-colors hover:border-white hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"><img src={`/images/social/${social.icon}.svg`} width={20} height={20} alt="" className="h-5 w-5 invert" /></a>)}</nav>;
+  return <nav aria-label="Social media" className="mt-5 flex flex-wrap gap-2">{socials.map((social) => <a key={social.icon} href={social.href} target="_blank" rel="noopener noreferrer" aria-label={`${social.name} (opens in a new tab)`} title={social.name} className="grid h-11 w-11 place-items-center rounded-full border border-white/25 transition-colors hover:border-white hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"><img loading="lazy" decoding="async" src={`/images/social/${social.icon}.svg`} width={20} height={20} alt="" className="h-5 w-5 invert" /></a>)}</nav>;
 }
